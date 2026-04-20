@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday! 🎂</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Indie+Flower&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --pastel-pink: #fbcfe8;
+            --deep-pink: #db2777;
+            --cream: #fff5f8;
+        }
+
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background: #fff1f2; 
+            font-family: 'Dancing Script', cursive; 
+        }
+
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            pointer-events: none;
+            color: var(--deep-pink);
+            z-index: 10;
+        }
+
+        h1 { font-size: 2rem; text-shadow: 1px 1px 2px white; }
+
+        #instructions {
+            position: absolute;
+            bottom: 50px;
+            width: 100%;
+            text-align: center;
+            color: #be185d;
+            font-family: 'Indie Flower', crossorigin;
+            font-size: 1.2rem;
+            animation: bounce 2s infinite;
+        }
+
+        /* Birthday Note Card */
+        #note-card {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 85%;
+            max-width: 400px;
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(219, 39, 119, 0.2);
+            text-align: center;
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            border: 4px dashed var(--pastel-pink);
+        }
+
+        #note-card.visible { transform: translate(-50%, -50%) scale(1); }
+
+        #note-card h2 { font-size: 1.8rem; margin-top: 0; }
+        #note-card p { font-size: 1.1rem; line-height: 1.6; color: #4b5563; font-family: 'Indie Flower', cursive; }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-10px);}
+            60% {transform: translateY(-5px);}
+        }
+
+        #canvas-container { width: 100vw; height: 100vh; touch-action: none; }
+    </style>
+</head>
+<body>
+
+    <div id="ui-overlay">
+        <h1>Spin the Cake & Blow the Candles!</h1>
+    </div>
+
+    <div id="instructions">Please enable mic & blow at your phone! 🎤</div>
+
+    <div id="note-card">
+        <h2>HAPPY BIRTHDAAAYYYYY!!!!!!</h2>
+        <p>Today is your special day, you're getting older and starting to enter that more serious age hahaha. I hope you're always blessed with good health, all your current stuff gets easier, and ofc you make way more money too lol. All the best prayers for youuuu!!! <br><br>For now, i can only give you wdp for now, is that okay? :3</p>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script>
+        let scene, camera, renderer, cakeGroup, flames = [], smokeParticles = [];
+        let isBlown = false;
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xfff1f2);
+            
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 2.5, 5.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Lights
+            const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambient);
+            const sun = new THREE.DirectionalLight(0xffffff, 0.5);
+            sun.position.set(5, 10, 7);
+            scene.add(sun);
+
+            cakeGroup = new THREE.Group();
+
+            // 1. Base Cake (Pastel Pink)
+            const cakeBody = new THREE.Mesh(
+                new THREE.CylinderGeometry(2, 2, 1.8, 32),
+                new THREE.MeshPhongMaterial({ color: 0xfbcfe8, shininess: 10 })
+            );
+            cakeGroup.add(cakeBody);
+
+            // 2. Dripping Cream (Sweet White)
+            const creamTop = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.1, 2.1, 0.3, 32),
+                new THREE.MeshPhongMaterial({ color: 0xffffff })
+            );
+            creamTop.position.y = 0.8;
+            cakeGroup.add(creamTop);
+
+            // Simple Dripping Effect (Small Spheres)
+            for(let i=0; i<12; i++) {
+                const drip = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.15, 8, 8),
+                    new THREE.MeshPhongMaterial({ color: 0xffffff })
+                );
+                const angle = (i / 12) * Math.PI * 2;
+                drip.position.set(Math.cos(angle) * 2.1, 0.7 - (Math.random() * 0.3), Math.sin(angle) * 2.1);
+                cakeGroup.add(drip);
+            }
+
+            // 3. Cherry on top
+            const cherry = new THREE.Mesh(
+                new THREE.SphereGeometry(0.25, 16, 16),
+                new THREE.MeshPhongMaterial({ color: 0xe11d48 })
+            );
+            cherry.position.y = 1.1;
+            cakeGroup.add(cherry);
+
+            // 4. Candles
+            for(let i=0; i<6; i++) {
+                const angle = (i / 6) * Math.PI * 2;
+                const candle = new THREE.Group();
+                
+                const stick = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.06, 0.06, 0.8),
+                    new THREE.MeshPhongMaterial({ color: 0x93c5fd })
+                );
+                candle.add(stick);
+
+                const flame = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.1, 8, 8),
+                    new THREE.MeshBasicMaterial({ color: 0xffd100 })
+                );
+                flame.position.y = 0.5;
+                candle.add(flame);
+                flames.push(flame);
+
+                candle.position.set(Math.cos(angle) * 1.4, 1.2, Math.sin(angle) * 1.4);
+                cakeGroup.add(candle);
+            }
+
+            scene.add(cakeGroup);
+            animate();
+            setupAudio();
+        }
+
+        // Microphone Detection
+        async function setupAudio() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const context = new AudioContext();
+                const analyser = context.createAnalyser();
+                const source = context.createMediaStreamSource(stream);
+                source.connect(analyser);
+                analyser.fftSize = 512;
+                const data = new Uint8Array(analyser.frequencyBinCount);
+
+                function listen() {
+                    analyser.getByteFrequencyData(data);
+                    let vol = data.reduce((a, b) => a + b) / data.length;
+                    if(vol > 55 && !isBlown) blowOut(); // High volume threshold
+                    requestAnimationFrame(listen);
+                }
+                listen();
+            } catch (e) { console.log("Mic access needed for blowing effect"); }
+        }
+
+        function blowOut() {
+            isBlown = true;
+            document.getElementById('instructions').style.opacity = '0';
+            
+            // Extinguish and add smoke effect
+            flames.forEach((f, i) => {
+                f.visible = true;
+                f.material.color.setHex(0xaaaaaa); // Turn to smoke color
+                f.scale.set(0.2, 1.5, 0.2);
+                setTimeout(() => f.visible = false, 1200);
+            });
+
+            // Trigger Party Poppers
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#fbcfe8', '#db2777', '#ffffff', '#93c5fd']
+            });
+
+            // Show Note
+            setTimeout(() => {
+                document.getElementById('note-card').classList.add('visible');
+            }, 1000);
+        }
+
+        // Drag/Touch controls
+        let isDragging = false, prevX = 0;
+        const container = window;
+        container.addEventListener('mousedown', () => isDragging = true);
+        container.addEventListener('mouseup', () => isDragging = false);
+        container.addEventListener('mousemove', (e) => {
+            if(isDragging) cakeGroup.rotation.y += e.movementX * 0.01;
+        });
+
+        container.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            prevX = e.touches[0].clientX;
+        });
+        container.addEventListener('touchend', () => isDragging = false);
+        container.addEventListener('touchmove', (e) => {
+            if(isDragging) {
+                let dx = e.touches[0].clientX - prevX;
+                cakeGroup.rotation.y += dx * 0.01;
+                prevX = e.touches[0].clientX;
+            }
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if(!isDragging) cakeGroup.rotation.y += 0.005;
+            
+            if(!isBlown) {
+                flames.forEach(f => {
+                    f.scale.y = 0.8 + Math.random() * 0.5;
+                });
+            }
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        init();
+    </script>
+</body>
+</html>
